@@ -130,7 +130,7 @@ public class DetailActivity extends AppCompatActivity {
         }
         binding.inputTitle.setError(null);
 
-        Todo updated = new Todo(current.getId(), title,
+        Todo updated = new Todo(current.getId(), current.getUserId(), title,
                 binding.switchCompleted.isChecked(), current.getCreatedAt());
         viewModel.updateTodo(updated);
         finish();

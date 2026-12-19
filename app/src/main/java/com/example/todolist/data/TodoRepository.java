@@ -10,7 +10,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 界面访问数据的唯一入口，负责把写操作切到后台线程串行执行。
+ * 界面访问待办数据的唯一入口，负责把写操作切到后台线程串行执行。
+ * 所有查询与写入都以 userId 作为范围。
  */
 public class TodoRepository {
 
@@ -37,12 +38,12 @@ public class TodoRepository {
         return instance;
     }
 
-    public LiveData<List<Todo>> observeAll() {
-        return todoDao.observeAll();
+    public LiveData<List<Todo>> observeAll(long userId) {
+        return todoDao.observeAllForUser(userId);
     }
 
-    public LiveData<Todo> observeById(long id) {
-        return todoDao.observeById(id);
+    public LiveData<Todo> observeById(long todoId, long userId) {
+        return todoDao.observeByIdForUser(todoId, userId);
     }
 
     public void insert(Todo todo) {
@@ -50,11 +51,12 @@ public class TodoRepository {
     }
 
     public void update(Todo todo) {
-        execute(() -> todoDao.update(todo));
+        execute(() -> todoDao.updateForUser(
+                todo.getId(), todo.getUserId(), todo.getTitle(), todo.isCompleted()));
     }
 
     public void delete(Todo todo) {
-        execute(() -> todoDao.delete(todo));
+        execute(() -> todoDao.deleteForUser(todo.getId(), todo.getUserId()));
     }
 
     /**

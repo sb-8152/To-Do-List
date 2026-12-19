@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.todolist.data.SessionManager;
 import com.example.todolist.data.Todo;
 import com.example.todolist.databinding.ActivityMainBinding;
 import com.example.todolist.ui.TodoAdapter;
@@ -20,7 +21,7 @@ import com.example.todolist.util.WindowInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
- * 主界面：展示待办列表，并调度新增页与详情页。
+ * 主界面：展示当前登录用户的待办列表，并调度新增页、详情页与退出登录。
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -54,9 +55,26 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+
+        SessionManager sessionManager = SessionManager.getInstance(this);
+        if (!sessionManager.isLoggedIn()) {
+            openLogin();
+            return;
+        }
+
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         WindowInsetsHelper.applySystemBarsAndImePadding(binding.getRoot());
+
+        binding.toolbar.setSubtitle(sessionManager.getUsername());
+        binding.toolbar.inflateMenu(R.menu.menu_main);
+        binding.toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_logout) {
+                confirmLogout();
+                return true;
+            }
+            return false;
+        });
 
         viewModel = new ViewModelProvider(this).get(TodoViewModel.class);
 
@@ -107,5 +125,24 @@ public class MainActivity extends AppCompatActivity {
             awaitingAddResult = true;
             addTodoLauncher.launch(new Intent(this, AddTodoActivity.class));
         });
+    }
+
+    private void confirmLogout() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(R.string.logout_confirm_message)
+                .setPositiveButton(R.string.logout, (dialog, which) -> {
+                    SessionManager.getInstance(MainActivity.this).clearSession();
+                    openLogin();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void openLogin() {
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }
