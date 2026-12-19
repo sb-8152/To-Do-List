@@ -4,6 +4,14 @@
 
 > 完整的设计说明、架构图、需求分析和测试用例见 [技术方案.md](技术方案.md)。
 
+## 界面预览
+
+| 待办列表 | 新建待办 |
+| :---: | :---: |
+| <img src="docs/screenshots/main.jpg" width="300" alt="待办列表界面截图"> | <img src="docs/screenshots/add_todo.jpg" width="300" alt="新建待办界面截图"> |
+
+> 以上为真机运行截图。
+
 ## 功能
 
 - 待办列表：RecyclerView 展示全部待办；未完成在前，同状态下新创建的在前。
