@@ -25,6 +25,7 @@ public class AuthRepository {
     private final AppDatabase database;
     private final UserDao userDao;
     private final TodoDao todoDao;
+    private final CategoryDao categoryDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -32,6 +33,7 @@ public class AuthRepository {
         this.database = database;
         this.userDao = database.userDao();
         this.todoDao = database.todoDao();
+        this.categoryDao = database.categoryDao();
     }
 
     public static AuthRepository getInstance(Context context) {
@@ -127,7 +129,19 @@ public class AuthRepository {
                     User newUser = new User(normalized, hash, salt);
                     long userId = database.runInTransaction(() -> {
                         long id = userDao.insert(newUser);
-                        todoDao.claimOrphanTodosForUser(id);
+                        long fallbackId = -1;
+                        for (CategoryDefaults.Template template : CategoryDefaults.all()) {
+                            long categoryId = categoryDao.insert(new Category(
+                                    id, template.name, template.icon, template.color,
+                                    template.sortOrder, template.fallback));
+                            if (template.fallback) {
+                                fallbackId = categoryId;
+                            }
+                        }
+                        if (fallbackId <= 0) {
+                            throw new IllegalStateException("Fallback category missing");
+                        }
+                        todoDao.claimOrphanTodosForUser(id, fallbackId);
                         return id;
                     });
                     result = AuthResult.success(userId, normalized);

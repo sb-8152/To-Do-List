@@ -1,7 +1,9 @@
 package com.example.todolist.ui;
 
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -13,10 +15,12 @@ import com.example.todolist.R;
 import com.example.todolist.data.Todo;
 import com.example.todolist.databinding.ItemTodoBinding;
 
+import java.util.Objects;
+
 /**
- * 将待办列表绑定到 RecyclerView 条目视图。
+ * 将待办列表项（Todo + 分类 + 截止日期显示信息）绑定到 RecyclerView。
  */
-public class TodoAdapter extends ListAdapter<Todo, TodoAdapter.TodoViewHolder> {
+public class TodoAdapter extends ListAdapter<TodoItemUi, TodoAdapter.TodoViewHolder> {
 
     public interface Listener {
         void onItemClick(Todo todo);
@@ -26,17 +30,26 @@ public class TodoAdapter extends ListAdapter<Todo, TodoAdapter.TodoViewHolder> {
         void onDeleteClick(Todo todo);
     }
 
-    private static final DiffUtil.ItemCallback<Todo> DIFF_CALLBACK =
-            new DiffUtil.ItemCallback<Todo>() {
+    private static final DiffUtil.ItemCallback<TodoItemUi> DIFF_CALLBACK =
+            new DiffUtil.ItemCallback<TodoItemUi>() {
                 @Override
-                public boolean areItemsTheSame(@NonNull Todo oldItem, @NonNull Todo newItem) {
-                    return oldItem.getId() == newItem.getId();
+                public boolean areItemsTheSame(@NonNull TodoItemUi oldItem,
+                                               @NonNull TodoItemUi newItem) {
+                    return oldItem.todo.getId() == newItem.todo.getId();
                 }
 
                 @Override
-                public boolean areContentsTheSame(@NonNull Todo oldItem, @NonNull Todo newItem) {
-                    return oldItem.isCompleted() == newItem.isCompleted()
-                            && oldItem.getTitle().equals(newItem.getTitle());
+                public boolean areContentsTheSame(@NonNull TodoItemUi oldItem,
+                                                  @NonNull TodoItemUi newItem) {
+                    return oldItem.todo.isCompleted() == newItem.todo.isCompleted()
+                            && oldItem.todo.getTitle().equals(newItem.todo.getTitle())
+                            && Objects.equals(oldItem.todo.getDueDate(),
+                                    newItem.todo.getDueDate())
+                            && Objects.equals(oldItem.todo.getCompletedAt(),
+                                    newItem.todo.getCompletedAt())
+                            && oldItem.categoryLabel.equals(newItem.categoryLabel)
+                            && oldItem.categoryColor.equals(newItem.categoryColor)
+                            && oldItem.dueLabel.equals(newItem.dueLabel);
                 }
             };
 
@@ -71,11 +84,23 @@ public class TodoAdapter extends ListAdapter<Todo, TodoAdapter.TodoViewHolder> {
             this.listener = listener;
         }
 
-        void bind(Todo todo) {
+        void bind(TodoItemUi item) {
+            Todo todo = item.todo;
             String title = todo.getTitle();
             binding.tvTitle.setText(title);
+            binding.tvCategory.setText(item.categoryLabel);
+            try {
+                binding.tvCategory.setTextColor(Color.parseColor(item.categoryColor));
+            } catch (IllegalArgumentException ignored) {
+                binding.tvCategory.setTextColor(0xFF8E8E93);
+            }
+            if (item.dueLabel == null || item.dueLabel.isEmpty()) {
+                binding.tvDueDate.setVisibility(View.GONE);
+            } else {
+                binding.tvDueDate.setVisibility(View.VISIBLE);
+                binding.tvDueDate.setText(item.dueLabel);
+            }
 
-            // 先清空监听，再设置勾选状态，避免视图复用时误触发上一条数据的回调。
             binding.cbCompleted.setOnCheckedChangeListener(null);
             binding.cbCompleted.setChecked(todo.isCompleted());
             binding.cbCompleted.setOnCheckedChangeListener(
@@ -85,9 +110,11 @@ public class TodoAdapter extends ListAdapter<Todo, TodoAdapter.TodoViewHolder> {
             if (todo.isCompleted()) {
                 flags |= Paint.STRIKE_THRU_TEXT_FLAG;
                 binding.tvTitle.setAlpha(0.5f);
+                binding.tvCategory.setAlpha(0.6f);
             } else {
                 flags &= ~Paint.STRIKE_THRU_TEXT_FLAG;
                 binding.tvTitle.setAlpha(1f);
+                binding.tvCategory.setAlpha(1f);
             }
             binding.tvTitle.setPaintFlags(flags);
 

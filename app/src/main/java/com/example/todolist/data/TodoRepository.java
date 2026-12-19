@@ -52,7 +52,8 @@ public class TodoRepository {
 
     public void update(Todo todo) {
         execute(() -> todoDao.updateForUser(
-                todo.getId(), todo.getUserId(), todo.getTitle(), todo.isCompleted()));
+                todo.getId(), todo.getUserId(), todo.getTitle(), todo.isCompleted(),
+                todo.getCompletedAt(), todo.getCategoryId(), todo.getDueDate()));
     }
 
     public void delete(Todo todo) {

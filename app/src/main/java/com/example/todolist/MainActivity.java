@@ -2,54 +2,36 @@ package com.example.todolist;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.example.todolist.data.SessionManager;
-import com.example.todolist.data.Todo;
 import com.example.todolist.databinding.ActivityMainBinding;
-import com.example.todolist.ui.TodoAdapter;
-import com.example.todolist.ui.TodoViewModel;
-import com.example.todolist.util.TodoValidator;
-import com.example.todolist.util.WindowInsetsHelper;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
- * 主界面：展示当前登录用户的待办列表，并调度新增页、详情页与退出登录。
+ * 登录后的主宿主：顶部标题栏 + 五个 Fragment + 底部导航。
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final String KEY_TAB = "selected_tab";
+    private static final int[] TABS = {
+            R.id.nav_todo, R.id.nav_timeline, R.id.nav_categories,
+            R.id.nav_stats, R.id.nav_settings
+    };
+
     private ActivityMainBinding binding;
-    private TodoViewModel viewModel;
-    private TodoAdapter adapter;
-
-    /**
-     * 防止连续点击“添加”打开两个新增页。
-     */
-    private boolean awaitingAddResult;
-
-    private final ActivityResultLauncher<Intent> addTodoLauncher =
-            registerForActivityResult(
-                    new ActivityResultContracts.StartActivityForResult(),
-                    result -> {
-                        awaitingAddResult = false;
-                        if (result.getResultCode() != RESULT_OK
-                                || result.getData() == null) {
-                            return;
-                        }
-                        String title = TodoValidator.normalizeTitle(
-                                result.getData().getStringExtra(
-                                        AddTodoActivity.EXTRA_TITLE));
-                        if (title != null) {
-                            viewModel.insert(title);
-                        }
-                    });
+    private int currentTab;
+    private OnBackPressedCallback backCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,79 +46,113 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        WindowInsetsHelper.applySystemBarsAndImePadding(binding.getRoot());
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
 
-        binding.toolbar.setSubtitle(sessionManager.getUsername());
-        binding.toolbar.inflateMenu(R.menu.menu_main);
-        binding.toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_logout) {
-                confirmLogout();
-                return true;
-            }
-            return false;
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            binding.header.setPadding(bars.left, bars.top, bars.right, 0);
+            binding.bottomNav.setPadding(bars.left, 0, bars.right, bars.bottom);
+            int extraBottom = Math.max(0, ime.bottom - bars.bottom);
+            binding.fragmentContainer.setPadding(bars.left, 0, bars.right, extraBottom);
+            return WindowInsetsCompat.CONSUMED;
         });
+        ViewCompat.requestApplyInsets(binding.getRoot());
 
-        viewModel = new ViewModelProvider(this).get(TodoViewModel.class);
-
-        adapter = new TodoAdapter(new TodoAdapter.Listener() {
+        backCallback = new OnBackPressedCallback(false) {
             @Override
-            public void onItemClick(Todo todo) {
-                Intent intent = new Intent(MainActivity.this, DetailActivity.class);
-                intent.putExtra(DetailActivity.EXTRA_TODO_ID, todo.getId());
-                startActivity(intent);
+            public void handleOnBackPressed() {
+                binding.bottomNav.setSelectedItemId(R.id.nav_todo);
             }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
 
-            @Override
-            public void onCompletedChanged(Todo todo, boolean completed) {
-                viewModel.updateCompleted(todo, completed);
+        binding.bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id != currentTab) {
+                selectTab(id);
             }
-
-            @Override
-            public void onDeleteClick(Todo todo) {
-                new MaterialAlertDialogBuilder(MainActivity.this)
-                        .setTitle(R.string.delete_confirm_title)
-                        .setMessage(getString(R.string.delete_confirm_message,
-                                todo.getTitle()))
-                        .setPositiveButton(R.string.delete,
-                                (dialog, which) -> viewModel.deleteTodo(todo))
-                        .setNegativeButton(R.string.cancel, null)
-                        .show();
-            }
+            return true;
         });
 
-        binding.recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        binding.recyclerView.setHasFixedSize(true);
-        binding.recyclerView.setAdapter(adapter);
-
-        viewModel.getAllTodos().observe(this, todos -> {
-            if (todos == null) {
-                return;
-            }
-            adapter.submitList(todos);
-            boolean isEmpty = todos.isEmpty();
-            binding.emptyView.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-            binding.recyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
-        });
-
-        binding.fabAdd.setOnClickListener(v -> {
-            if (awaitingAddResult) {
-                return;
-            }
-            awaitingAddResult = true;
-            addTodoLauncher.launch(new Intent(this, AddTodoActivity.class));
-        });
+        int startTab = savedInstanceState == null
+                ? R.id.nav_todo
+                : savedInstanceState.getInt(KEY_TAB, R.id.nav_todo);
+        if (binding.bottomNav.getSelectedItemId() != startTab) {
+            binding.bottomNav.setSelectedItemId(startTab);
+        } else {
+            selectTab(startTab);
+        }
     }
 
-    private void confirmLogout() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.logout_confirm_title)
-                .setMessage(R.string.logout_confirm_message)
-                .setPositiveButton(R.string.logout, (dialog, which) -> {
-                    SessionManager.getInstance(MainActivity.this).clearSession();
-                    openLogin();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+    private void selectTab(int itemId) {
+        if (itemId == currentTab) {
+            return;
+        }
+        currentTab = itemId;
+        binding.headerTitle.setText(titleResFor(itemId));
+        binding.bottomNav.getMenu().findItem(itemId).setChecked(true);
+
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        FragmentTransaction transaction = fragmentManager.beginTransaction();
+        transaction.setReorderingAllowed(true);
+        for (int tab : TABS) {
+            Fragment existing = fragmentManager.findFragmentByTag(tagFor(tab));
+            if (existing != null) {
+                transaction.hide(existing);
+            }
+        }
+        String tag = tagFor(itemId);
+        Fragment target = fragmentManager.findFragmentByTag(tag);
+        if (target == null) {
+            target = createFragment(itemId);
+            transaction.add(R.id.fragmentContainer, target, tag);
+        } else {
+            transaction.show(target);
+        }
+        transaction.commitNow();
+
+        if (backCallback != null) {
+            backCallback.setEnabled(itemId != R.id.nav_todo);
+        }
+    }
+
+    private Fragment createFragment(int itemId) {
+        if (itemId == R.id.nav_timeline) {
+            return new TimelineFragment();
+        }
+        if (itemId == R.id.nav_categories) {
+            return new CategoriesFragment();
+        }
+        if (itemId == R.id.nav_stats) {
+            return new StatsFragment();
+        }
+        if (itemId == R.id.nav_settings) {
+            return new SettingsFragment();
+        }
+        return new TodoFragment();
+    }
+
+    private static String tagFor(int itemId) {
+        return "tab_" + itemId;
+    }
+
+    private int titleResFor(int itemId) {
+        if (itemId == R.id.nav_timeline) {
+            return R.string.header_timeline_title;
+        }
+        if (itemId == R.id.nav_categories) {
+            return R.string.header_categories_title;
+        }
+        if (itemId == R.id.nav_stats) {
+            return R.string.header_stats_title;
+        }
+        if (itemId == R.id.nav_settings) {
+            return R.string.header_settings_title;
+        }
+        return R.string.header_todo_title;
     }
 
     private void openLogin() {
@@ -144,5 +160,11 @@ public class MainActivity extends AppCompatActivity {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_TAB, currentTab == 0 ? R.id.nav_todo : currentTab);
     }
 }

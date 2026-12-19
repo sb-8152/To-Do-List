@@ -1,6 +1,7 @@
 package com.example.todolist.data;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
@@ -8,10 +9,9 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 /**
- * 一条待办事项，对应数据库中的 todos 表。
- * v1.1 起每条待办都属于一个账号。
+ * 一条待办事项。v1.2 起带有分类、截止日期和完成时间。
  */
-@Entity(tableName = "todos", indices = {@Index(value = "user_id")})
+@Entity(tableName = "todos", indices = {@Index(value = "user_id"), @Index(value = "category_id")})
 public class Todo {
 
     @PrimaryKey(autoGenerate = true)
@@ -19,6 +19,17 @@ public class Todo {
 
     @ColumnInfo(name = "user_id", defaultValue = "0")
     private long userId;
+
+    @ColumnInfo(name = "category_id", defaultValue = "0")
+    private long categoryId;
+
+    @Nullable
+    @ColumnInfo(name = "due_date")
+    private String dueDate;
+
+    @Nullable
+    @ColumnInfo(name = "completed_at")
+    private Long completedAt;
 
     @NonNull
     @ColumnInfo(name = "title")
@@ -31,19 +42,25 @@ public class Todo {
     private long createdAt;
 
     /**
-     * 新建待办时使用：id 由 Room 生成，创建时间取当前时间。
+     * 新建待办：id 由 Room 生成，未完成，完成时间为空。
      */
     @Ignore
-    public Todo(long userId, @NonNull String title) {
-        this(0L, userId, title, false, System.currentTimeMillis());
+    public Todo(long userId, long categoryId, @NonNull String title, @Nullable String dueDate) {
+        this(0L, userId, categoryId, dueDate, null, title, false,
+                System.currentTimeMillis());
     }
 
     /**
      * 完整构造函数，供 Room 映射查询结果以及编辑场景使用。
      */
-    public Todo(long id, long userId, @NonNull String title, boolean completed, long createdAt) {
+    public Todo(long id, long userId, long categoryId, @Nullable String dueDate,
+                @Nullable Long completedAt, @NonNull String title, boolean completed,
+                long createdAt) {
         this.id = id;
         this.userId = userId;
+        this.categoryId = categoryId;
+        this.dueDate = dueDate;
+        this.completedAt = completedAt;
         this.title = title;
         this.completed = completed;
         this.createdAt = createdAt;
@@ -63,6 +80,32 @@ public class Todo {
 
     public void setUserId(long userId) {
         this.userId = userId;
+    }
+
+    public long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(long categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    @Nullable
+    public String getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(@Nullable String dueDate) {
+        this.dueDate = dueDate;
+    }
+
+    @Nullable
+    public Long getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(@Nullable Long completedAt) {
+        this.completedAt = completedAt;
     }
 
     @NonNull

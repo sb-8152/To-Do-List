@@ -30,6 +30,7 @@
     <string name="save">保存</string>
     <string name="cancel">取消</string>
     <string name="delete">删除</string>
+    <string name="clear">清除</string>
     <string name="detail_delete">删除此待办</string>
 
     <string name="delete_confirm_title">删除待办</string>
@@ -61,4 +62,85 @@
     <string name="cd_mark_incomplete">标记为未完成：%1$s</string>
     <string name="cd_navigate_back">返回</string>
     <string name="cd_close">关闭</string>
+    <string name="cd_edit_category">编辑分类</string>
+    <string name="cd_delete_category">删除分类</string>
+
+    <!-- v1.2 多视图页面 -->
+    <string name="header_todo_title">TODOLIST</string>
+    <string name="header_timeline_title">完成时间轴</string>
+    <string name="header_categories_title">分类管理</string>
+    <string name="header_stats_title">统计分析</string>
+    <string name="header_settings_title">设置</string>
+
+    <string name="nav_todo">待办</string>
+    <string name="nav_timeline">时间轴</string>
+    <string name="nav_categories">分类</string>
+    <string name="nav_stats">统计</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="summary_total">总计</string>
+    <string name="summary_in_progress">进行中</string>
+    <string name="summary_completed">已完成</string>
+    <string name="summary_completion_rate">完成率 %1$d%%</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_incomplete">未完成</string>
+    <string name="filter_completed">已完成</string>
+    <string name="filter_today">今天</string>
+    <string name="search_todo_hint">搜索待办事项…</string>
+    <string name="empty_filter_title">没有符合条件的待办</string>
+    <string name="empty_filter_subtitle">试试调整筛选条件或搜索关键词</string>
+
+    <string name="category_label">分类</string>
+    <string name="due_date_hint">截止日期（可选）</string>
+    <string name="select_due_date">选择截止日期</string>
+    <string name="error_due_date_invalid">截止日期格式不正确</string>
+    <string name="category_loading">分类还在加载，请稍后再试</string>
+    <string name="category_banner">自定义分类，让待办更有条理</string>
+    <string name="category_count">%1$d 个待办</string>
+    <string name="category_add">添加分类</string>
+    <string name="category_add_title">添加分类</string>
+    <string name="category_edit_title">编辑分类</string>
+    <string name="category_name_hint">分类名称</string>
+    <string name="category_icon_hint">图标（emoji）</string>
+    <string name="category_color_hint">颜色（如 #6C5CE7）</string>
+    <string name="category_name_empty">分类名称不能为空</string>
+    <string name="category_name_too_long">分类名称不能超过 12 个字符</string>
+    <string name="category_name_duplicate">该分类名称已存在</string>
+    <string name="category_icon_empty">图标不能为空</string>
+    <string name="category_color_invalid">颜色需为 #RRGGBB 格式</string>
+    <string name="category_delete_title">删除分类</string>
+    <string name="category_delete_message">删除“%1$s”后，该分类下的待办会移动到兜底分类，确定继续吗？</string>
+
+    <string name="timeline_summary_title">完成足迹</string>
+    <string name="timeline_cumulative">累计完成</string>
+    <string name="timeline_streak">连续天数</string>
+    <string name="timeline_last7">近7天完成</string>
+    <string name="timeline_chart_title">近7天完成</string>
+    <string name="timeline_chart_subtitle">每日完成数量</string>
+    <string name="timeline_range_7">近7天</string>
+    <string name="timeline_range_30">近30天</string>
+    <string name="timeline_range_all">全部</string>
+    <string name="timeline_empty_title">还没有完成记录</string>
+    <string name="timeline_empty_subtitle">去完成第一个待办，开启你的时间轴吧</string>
+    <string name="timeline_empty_filtered_title">该范围内没有完成记录</string>
+    <string name="timeline_empty_filtered_subtitle">试试切换时间范围或分类</string>
+    <string name="timeline_chart_desc">近7天每日完成数量图表</string>
+
+    <string name="stats_overview_title">数据概览</string>
+    <string name="stats_total">总待办</string>
+    <string name="stats_completed">已完成</string>
+    <string name="stats_in_progress">进行中</string>
+    <string name="stats_rate">完成率</string>
+    <string name="stats_week_completed">本周已完成</string>
+    <string name="stats_month_completed">本月已完成</string>
+    <string name="stats_count">%1$d 个</string>
+    <string name="stats_category_title">分类统计</string>
+    <string name="stats_category_detail">已完成 %1$d   进行中 %2$d</string>
+    <string name="percent_format">%1$d%%</string>
+
+    <string name="settings_account_title">当前账号</string>
+    <string name="settings_account_badge">已登录</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_data_note">数据仅保存在本机，退出后再次登录仍可查看。</string>
 </resources>
